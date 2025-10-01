@@ -106,7 +106,7 @@
     <target name="test" depends="build">
         <mkdir dir="${test.classes.dir}"/>
         <mkdir dir="${junit.report.dir}"/>
-        <javac destdir="${test.classes.dir}" srcdir="${test.dir}" includeantruntime="false" encoding="utf-8">
+        <javac destdir="${test.classes.dir}" srcdir="${test.dir}" includeantruntime="false" encoding="UTF-8">
             <classpath refid="classpath.test"/>
         </javac>
         <junit printsummary="on" haltonfailure="true" haltonerror="true">
@@ -168,10 +168,11 @@
 
         <delete dir="tmp/"/>
 
-        <javadoc destdir="${doc.dir}">
-            <classpath refid="classpath"/>
-            <fileset dir="${main.dir}"/>
-        </javadoc>
+        <javadoc destdir="${doc.dir}" sourcepath="${main.dir}" encoding="UTF-8" docencoding="UTF-8" charset="UTF-8">
+        <classpath refid="classpath"/>
+        <fileset dir="${main.dir}"/>
+    </javadoc>
+
 
         <jar destfile="${doc.dir}/javadoc.jar" basedir="${doc.dir}">
             <manifest>
@@ -283,7 +284,7 @@
 
         <exec executable="git">
             <arg value="checkout"/>
-            <arg value="HEAD^1"/>
+            <arg value="HEAD^2"/>
         </exec>
 
         <ant target="build"/>
@@ -331,8 +332,7 @@
     <target name="env" depends="clean">
 
         <mkdir dir="${classes.dir}"/>
-        <javac srcdir="${main.dir}" destdir="${classes.dir}" classpathref="classpath" source="${compile.version}"
-               includeantruntime="false">
+        <javac srcdir="${main.dir}" destdir="${classes.dir}" classpathref="classpath" source="${compile.version}" includeantruntime="false" encoding="UTF-8">
             <compilerarg line="${vm.args}"/>
         </javac>
         <copy todir="${classes.dir}">

@@ -1,0 +1,29 @@
+<html xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="jakarta.faces.core">
+<f:view>
+   <h:body>
+      <ui:composition template="templates/layout.xhtml">
+         <ui:define name="title">ОШИБКА!</ui:define>
+
+         <ui:define name="header">
+            <ui:include src="templates/header.xhtml"/>
+         </ui:define>
+
+         <ui:define name="content">
+            <div class="container">
+               <div class="text-error">
+                  <h:outputText id="error" value="#{flash.keep.errorMessage}" />
+               </div>
+               <div class="link-button">
+                  <h:button outcome="main" value="Вернуться обратно"/>
+               </div>
+            </div>
+         </ui:define>
+
+
+      </ui:composition>
+   </h:body>
+</f:view>
+</html>

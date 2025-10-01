@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"views","l":"AreaResult"},{"p":"utils","l":"DBManager"},{"p":"model","l":"Dot"},{"p":"model","l":"DotsBean"},{"p":"views","l":"ErrorPage"}];updateSearchResults();

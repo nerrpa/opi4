@@ -19,7 +19,7 @@ public class DBManager implements Serializable {
 
 
 
-    //Добавить точку в БД
+    /**Добавить точку в БД*/
     public boolean addPoint(Dot dot){
         try {
             entityManager.getTransaction().begin();
