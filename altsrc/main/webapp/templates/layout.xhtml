@@ -1,0 +1,25 @@
+<html xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="jakarta.faces.core">
+<h:head>
+   <title><ui:insert name="title"/></title>
+   <h:outputScript library="primefaces" name="jquery/jquery.js" target="head"/>
+   <h:outputStylesheet library="css" name="index.css" target="head"/>
+   <h:outputStylesheet library="css" name="header.css" target="head"/>
+   <h:outputStylesheet library="css" name="clock.css" target="head"/>
+</h:head>
+
+
+<h:body>
+   <div class="header">
+      <ui:insert name="header"/>
+   </div>
+
+   <div class="content">
+      <ui:insert name="content"/>
+   </div>
+
+   <ui:insert name="scripts"/>
+</h:body>
+</html>

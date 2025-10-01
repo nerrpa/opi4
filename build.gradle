@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'war'
+}
+
+group = 'web'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+
+    // Database driver
+    implementation 'org.postgresql:postgresql:42.7.3'
+
+    // Hibernate PLATFORM + hibernate-related deps
+    implementation platform('org.hibernate.orm:hibernate-platform:6.3.1.Final')
+    implementation 'org.hibernate.orm:hibernate-core'
+    implementation 'jakarta.transaction:jakarta.transaction-api'
+
+    // Jakarta EE deps
+    implementation 'jakarta.platform:jakarta.jakartaee-web-api:10.0.0'
+    implementation 'jakarta.faces:jakarta.faces-api:4.0.1'
+    implementation 'org.glassfish:jakarta.faces:4.0.1'
+
+    // Primefaces deps
+    implementation 'org.primefaces:primefaces:13.0.3:jakarta'
+
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
+    testImplementation 'org.junit.platform:junit-platform-console-standalone:1.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+apply from: 'eight-tasks.gradle'

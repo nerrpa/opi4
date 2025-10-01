@@ -1,0 +1,430 @@
+<project name="Lab3" default="build" basedir=".">
+    <property file="build.properties"/>
+
+    <taskdef resource="net/sf/antcontrib/antlib.xml">
+        <classpath>
+            <pathelement location="lib/ant-contrib-1.0b3.jar"/>
+        </classpath>
+    </taskdef>
+
+    <path id="classpath.test">
+        <pathelement location="lib/junit-4.13.2.jar"/>
+        <pathelement location="lib/jakarta.jakartaee-web-api-9.0.0.jar"/>
+        <pathelement location="lib/lombok-1.18.28.jar"/>
+        <pathelement location="lib/jakarta.persistence-api-3.1.0.jar"/>
+        <pathelement location="lib/jsch-0.1.55.jar"/>
+        <pathelement location="lib/hamcrest-core-1.3.jar"/>
+        <!--pathelement location="lib/junit5-0.15.1.jar"/-->
+        <!--pathelement location="src/main/java"/-->
+        <pathelement location="lib/junit-jupiter-engine-5.10.0.jar"/>
+        <pathelement location="lib/junit-jupiter-api-5.10.0.jar"/>
+        <pathelement location="lib/apiguardian-api-1.1.2.jar"/>
+        <pathelement location="lib/com-jcraft-6.5.0.Final-tests.jar"/>
+        <pathelement location="${build.dir}/WEB-INF/classes"/>
+        <pathelement location="${build.dir}/test/classes"/>
+        <pathelement location="${junit}"/>
+        <pathelement location="${hamcrest}"/>
+        <pathelement location="${classes.dir}"/>
+    </path>
+
+    <path id="classpath">
+        <pathelement location="lib/junit-jupiter-engine-5.10.0.jar"/>
+        <pathelement location="lib/com-jcraft-6.5.0.Final-tests.jar"/>
+        <pathelement location="lib/junit-jupiter-api-5.10.0.jar"/>
+        <pathelement location="lib/apiguardian-api-1.1.2.jar"/>
+        <pathelement location="lib/jsch-0.1.55.jar"/>
+        <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        <fileset dir="${main.dir}" includes="*.java"/>
+    </path>
+
+    <!-- Import properties -->
+    <property file="build.properties"/>
+
+    <!-- Path definitions -->
+    <path id="project.classpath">
+        <fileset dir="${lib.dir}">
+            <include name="**/*.jar"/>
+        </fileset>
+        <pathelement location="${lib.dir}/jsch-0.1.54.jar"/>
+        <pathelement location="${junit.platform.path}"/>
+    </path>
+
+    <!-- Compile target --> 
+    <target name="compile" depends="clean">
+        <mkdir dir="${classes.dir}"/>
+        <mkdir dir="${test.classes.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${classes.dir}" classpathref="classpath" includeantruntime="false" encoding="UTF-8"/>
+    </target>
+
+    <target name="copy-resources">
+        <copy todir="${build.dir}">
+            <fileset dir="${src.dir}/main/webapp" includes="**/*" excludes="**/*.java"/>
+        </copy>
+        <copy todir="${build.dir}/WEB-INF">
+            <fileset dir="${src.dir}/main/webapp/WEB-INF" includes="**/*"/>
+        </copy>
+    </target>
+
+
+    <!-- Build target -->
+    <target name="build" depends="compile">
+        <copy todir="${build.dir}">
+            <fileset dir="${web.dir}"/>
+        </copy>
+        <copy todir="${build.dir.lib}">
+            <fileset dir="${lib.dir}"/>
+        </copy>
+        <copy todir="${classes.dir}">
+            <fileset dir="${resources.dir}"/>
+        </copy>
+        <jar destfile="${build.dir}/${ant.project.name}.jar">
+            <fileset dir="${classes.dir}"/>
+            <manifest>
+                <attribute name="Created-By" value="alexa"/>
+                <attribute name="Manifest-Version" value="1.0"/>
+                <attribute name="Main-Class" value="NoClass"/>
+            </manifest>
+        </jar>
+        <war destfile="${build.dir}/${ant.project.name}.war" webxml="${build.web.xml}">
+            <fileset dir="${build.dir}"/>
+            <manifest>
+                <attribute name="Created-By" value="alexa"/>
+                <attribute name="Manifest-Version" value="1.0"/>
+                <attribute name="Main-Class" value="NoClass"/>
+            </manifest>
+        </war>
+    </target>
+
+
+    <!--Clean target-->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${junit.report.dir}"/>
+    </target>
+
+    <!--Test target-->
+    <target name="test" depends="build">
+        <mkdir dir="${test.classes.dir}"/>
+        <mkdir dir="${junit.report.dir}"/>
+        <javac destdir="${test.classes.dir}" srcdir="${test.dir}" includeantruntime="false" encoding="utf-8">
+            <classpath refid="classpath.test"/>
+        </javac>
+        <junit printsummary="on" haltonfailure="true" haltonerror="true">
+            <classpath>
+                <path refid="classpath.test"/>
+                <pathelement location="${test.classes.dir}"/>
+            </classpath>
+            <batchtest fork="yes" todir="${junit.report.dir}">
+                <formatter type="xml"/>
+                <formatter type="plain"/>
+                <fileset dir="${test.dir}" includes="*Test.class"/>
+            </batchtest>
+        </junit>
+    </target>
+
+    <target name="check-params">
+        <echo message="Test directory: ${test.dir}"/>
+        <echo message="Test classes directory: ${test.classes.dir}"/>
+    </target>
+
+    <!--Music target-->
+    <target name="music" depends="build">
+        <sound>
+            <success source="${music.success.build}"/>
+        </sound>
+    </target>
+
+    <!--xml target-->
+    <target name="xml" depends="build">
+        <xmlvalidate lenient="true">
+            <fileset dir="./" includes="**/*.xml">
+                <exclude name=".idea/**"/>
+            </fileset>
+        </xmlvalidate>
+    </target>
+
+    <!--scp target-->
+    <target name="scp" depends="build">
+        <scp file="${build.dir}/${jar.name}"
+             todir="${scp.user}@${scp.host}:${scp.dir}/"
+             port="${scp.port}" password="${scp.password}"/>
+        <echo message="Deploying ${jar.name} to ${scp.host} on port ${scp.port}"/>
+    </target>
+
+    <!--doc target-->
+    <target name="doc" depends="build">
+        <delete dir="${doc.dir}"/>
+        <mkdir dir="${doc.dir}"/>
+
+        <mkdir dir="tmp/"/>
+
+        <checksum algorithm="SHA1" todir="tmp/" totalproperty="sha1">
+            <fileset dir="${main.dir}"/>
+        </checksum>
+
+        <checksum algorithm="MD5" todir="tmp/" totalproperty="md5">
+            <fileset dir="${main.dir}"/>
+        </checksum>
+
+        <delete dir="tmp/"/>
+
+        <javadoc destdir="${doc.dir}">
+            <classpath refid="classpath"/>
+            <fileset dir="${main.dir}"/>
+        </javadoc>
+
+        <jar destfile="${doc.dir}/javadoc.jar" basedir="${doc.dir}">
+            <manifest>
+                <attribute name="SHA1" value="${sha1}"/>
+                <attribute name="MD5" value="${md5}"/>
+            </manifest>
+        </jar>
+    </target>
+
+    <!--native2ascii-->
+    <target name="native2ascii">
+        <delete dir="${native2ascii.resources}"/>
+        <native2ascii src="${resources.dir}"
+                      dest="${native2ascii.resources}"
+                      includes="**/*.properties"/>
+    </target>
+
+    <!--Report target-->
+     <target name="report" depends="test">
+        <condition property="tests.successful">
+            <not>
+                <isset property="tests.failed" />
+            </not>   
+        </condition>
+
+        <if>
+            <isset property="tests.successful" />
+            <then>
+                <junitreport todir="${junit.report.dir}">
+                    <fileset dir="${junit.report.dir}" includes="TEST-*.xml" />
+                    <report todir="${junit.report.dir}" />
+                </junitreport>
+
+                <move todir="${svn.dir}">
+                    <fileset dir="${junit.report.dir}" includes="TESTS-*.xml"/>
+                </move>
+
+                <exec executable="svn">
+                    <arg value="add" />
+                    <arg value="${svn.dir}/*" />
+                </exec>
+                <exec executable="svn">
+                    <arg value="update" />
+                    <arg value="${svn.dir}"/>
+                </exec>
+                <exec executable="svn">
+                    <arg value="commit" />
+                    <arg value="${svn.dir}"/>
+                    <arg value="-m" />
+                    <arg value="Update report" />
+                </exec>
+            </then>
+        </if>
+    </target>
+
+    <!--Diff target-->
+    <target name="diff">
+        <loadfile property="params" srcFile="params.props"/>
+        <property name="commit.flag" value="false"/>
+
+        <exec executable="git" outputproperty="git_diff_result">
+            <arg value="diff"/>
+            <arg value="--name-only"/>
+        </exec>
+
+        <for param="file" list="${params}" delimiter="\n">
+            <sequential>
+                <condition property="commit.flag">
+                    <contains string="${git_diff_result}" substring="@{file}"/>
+                </condition>
+            </sequential>
+        </for>
+
+        <if>
+            <isset property="commit.flag"/>
+            <then>
+                <echo message="files from params changed, commiting..."/>
+                <exec executable="git">
+                    <arg value="add"/>
+                    <arg value="*"/>
+                </exec>
+                <exec executable="git">
+                    <arg value="commit"/>
+                    <arg value="-m"/>
+                    <arg value="feat: auto-commit of changed classes"/>
+                </exec>
+            </then>
+            <else>
+                <echo message="files from params not changed "/>
+            </else>
+        </if>
+    </target>
+
+
+
+    <!--Team target-->
+    <target name="team">
+        <mkdir dir="git"/>
+        <exec executable="git">
+            <arg value="stash"/>
+        </exec>
+        <exec executable="git">
+            <arg value="checkout"/>
+            <arg value="HEAD^1"/>
+        </exec>
+
+        <ant target="build"/>
+        <copy file="${build.dir}/${ant.project.name}.jar" tofile="git/${ant.project.name}-prev1.jar"/>
+
+        <exec executable="git">
+            <arg value="checkout"/>
+            <arg value="HEAD^1"/>
+        </exec>
+
+        <ant target="build"/>
+        <copy file="${build.dir}/${ant.project.name}.jar" tofile="git/${ant.project.name}-prev2.jar"/>
+
+        <exec executable="git">
+            <arg value="checkout"/>
+            <arg value="main"/>
+        </exec>
+
+        <exec executable="git">
+            <arg value="stash"/>
+            <arg value="pop"/>
+        </exec>
+
+        <zip destfile="${build.dir}/previous_builds.zip">
+            <fileset dir="git" includes="*.jar"/>
+        </zip>
+    </target>
+
+    <!--Alt target-->
+    <target name="alt">
+        <mkdir dir="${altsrc}"/>
+        <copy todir="${altsrc}">
+            <fileset dir="${src}"/>
+        </copy>
+
+        <replaceregexp match="${package}" replace="${altpackage}">
+            <fileset dir="${altsrc}"/>
+        </replaceregexp>
+
+        <replace dir="altsrc/main/java" propertyFile="build.properties">
+            <replacefilter token="${classToReplace}" property="classReplaced"/>
+            <replacefilter token="${varToReplace}" property="varReplaced"/>
+        </replace>
+
+        <move file="altsrc/main/java/model/${classToReplace}.java" tofile="altsrc/main/java/model/${classReplaced}.java"/>
+        <antcall target="build" inheritRefs="true">
+            <param name="src" value="${altsrc}"/>
+            <param name="file.jar" value="alt${file.jar}"/>
+        </antcall>
+    </target>
+
+    <!--env target-->
+    <target name="env" depends="clean">
+
+        <mkdir dir="${classes.dir}"/>
+        <javac srcdir="${main.dir}" destdir="${classes.dir}" classpathref="classpath" source="${compile.version}"
+               includeantruntime="false">
+            <compilerarg line="${vm.args}"/>
+        </javac>
+        <copy todir="${classes.dir}">
+            <fileset dir="${resources.dir}"/>
+        </copy>
+        <antcall target="build"/>
+        <copy file="${build.dir}/lab3.war" todir="${scp.dir}"/>
+        <exec executable="cmd">
+            <arg line="/c start ${env.script}"/>
+        </exec>
+    </target>
+
+
+
+    <!--History target-->
+    <target name="history">
+        <trycatch>
+            <try>
+                <antcall target="compile"/>
+            </try>
+            <catch>
+                <exec executable="git" failonerror="true">
+                    <arg value="stash"/>
+                </exec>
+                <exec executable="git" outputproperty="current.commit" failonerror="true">
+                    <arg value="rev-parse"/>
+                    <arg value="HEAD"/>
+                </exec>
+                <exec executable="git" outputproperty="current.branch" failonerror="true">
+                    <arg value="rev-parse"/>
+                    <arg value="--abbrev-ref"/>
+                    <arg value="HEAD"/>
+                </exec>
+                <exec executable="git" outputproperty="commits.list">
+                    <arg line="rev-list"/>
+                    <arg line="HEAD"/>
+                </exec>
+
+                <for param="commit" list="${commits.list}" delimiter="&#10;" keepgoing="true">
+                    <sequential>
+                        <if>
+                            <not>
+                                <isset property="revision.compiled"/>
+                            </not>
+                            <then>
+                                <trycatch>
+                                    <try>
+                                        <echo message="&#10;Checkout revision @{commit}&#10;&#10;"/>
+                                        <exec executable="git" failonerror="true">
+                                            <arg value="checkout"/>
+                                            <arg value="@{commit}"/>
+                                        </exec>
+                                        <antcall target="compile"/>
+                                        <exec executable="git" output="${build.dir}/diff.txt" failonerror="false">
+                                            <arg value="diff"/>
+                                            <arg value="@{commit}"/>
+                                            <arg value="${current.commit}"/>
+                                        </exec>
+                                        <echo message="&#10;Revision @{commit} compiled successfully&#10;&#10;"/>
+                                        <property name="revision.compiled" value="true"/>
+                                    </try>
+                                    <catch>
+                                        <echo message="&#10;Error compiling revision @{commit}&#10;"/>
+                                    </catch>
+                                </trycatch>
+                            </then>
+                        </if>
+                    </sequential>
+                </for>
+                <exec executable="git" failonerror="true">
+                    <arg value="checkout"/>
+                    <arg value="${current.branch}"/>
+                </exec>
+                <exec executable="git" failonerror="false">
+                    <arg value="stash"/>
+                    <arg value="pop"/>
+                </exec>
+            </catch>
+        </trycatch>
+
+    </target>
+    
+    <!--target name="commit" if="${found-diff}">
+        <exec executable="svn">
+            <arg line="add"/>
+            <arg value="*"/>
+            <arg value="-force"/>
+        </exec>
+        <exec executable="svn">
+            <arg value="commit"/>
+            <arg value="-m 'ant commit'"/>
+        </exec>
+    </target-->
+
+</project>

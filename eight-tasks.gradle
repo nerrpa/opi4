@@ -1,0 +1,255 @@
+def propsFile = file('build.properties')
+def props = new Properties()
+propsFile.withInputStream { stream -> props.load(stream) }
+
+ext {
+    user = props['user']        
+    server = props['host']      
+    serverPort = props['port'] ?: 22
+    destinationPath = props['destinationPath'] ?: 'Lab3'
+}
+
+tasks.register("eightCompile", Exec) {
+    group = "eightPointsLab"
+
+    def compileSourcePath = sourceSets.main.allJava.files.collect { it.path }.join(' ')
+    def compileClasspath = sourceSets.main.compileClasspath.files.collect { it.absolutePath }.join(':')
+
+
+    def config = new File(mkdir("${projectDir.absolutePath}/build/tmp"), 'javac-config')
+    config.withWriter { writer ->
+        writer.write("-d ${projectDir.path}/build/classes/java/main\n")
+        writer.write("-classpath ${compileClasspath}\n")
+        writer.write("-sourcepath . ${compileSourcePath}")
+    }
+
+    commandLine 'javac', '@' + config.path
+
+    doLast {
+        delete("${config.path}")
+
+        copy {
+            into("${"${projectDir.path}/build/tmp"}/WEB-INF")
+            from("${projectDir.path}/src/main/webapp/WEB-INF/faces-config.xml")
+            from("${projectDir.path}/src/main/webapp/WEB-INF/web.xml")
+
+            from("${projectDir.path}/src/main/resources") { into('classes') }
+            from("${projectDir.path}/build/classes/java/main") { into('classes') }
+            from(sourceSets.main.runtimeClasspath) { into('lib') include('*.jar') }
+        }
+
+        copy {
+            into("${"${projectDir.path}/build/tmp"}/resources")
+            from("${projectDir.path}/src/main/webapp/resources")
+        }
+
+        copy {
+            into("${"${projectDir.path}/build/tmp"}/templates")
+            from("${projectDir.path}/src/main/webapp/templates")
+        }
+
+
+        copy {
+            into("${projectDir.path}/build/tmp")
+            from("${projectDir.path}/src/main/webapp/index.xhtml")
+            from("${projectDir.path}/src/main/webapp/main.xhtml")
+            from("${projectDir.path}/src/main/webapp/error.xhtml")
+        }
+    }
+}
+
+tasks.register("eightCompileTest", Exec) {
+    group = "eightPointsLab"
+    dependsOn eightCompile
+
+    def compileSourcePath = sourceSets.test.allJava.files.collect { it.path }.join(' ')
+    def compileClasspath = sourceSets.test.compileClasspath.files.collect { it.absolutePath }.join(':')
+
+    def config = new File(mkdir("${projectDir.absolutePath}/build/tmp"), 'javac-config-test')
+    config.withWriter { writer ->
+        writer.write("-d ${projectDir.path}/build/classes/java/test\n")
+        writer.write("-classpath ${compileClasspath}:${projectDir.path}/build/classes/java/main\n")
+        writer.write("-sourcepath . ${compileSourcePath}")
+    }
+
+    commandLine 'javac', '@' + config.path
+
+    doLast {
+        delete("${config.path}")
+    }
+}
+
+tasks.register('eightTest') {
+    group = 'eightPointsLab'
+    dependsOn eightCompileTest
+
+    doLast {
+        exec {
+            commandLine 'java', '-jar', JUintPlatform, '--class-path', "${projectDir.path}/build/classes/java/test", '--class-path', "${projectDir.path}/build/classes/java/main", '--scan-classpath', "--reports-dir=${projectDir.path}/logs"
+        }
+    }
+}
+
+tasks.register('eightBuild', Exec) {
+    group = 'eightPointsLab'
+    dependsOn eightCompile
+
+    mkdir("${projectDir.path}/build/libs")
+    commandLine 'jar', '-cf', "${projectDir.path}/build/libs/${project.name}.war", '-C', "${projectDir.path}/build/tmp", '.'
+
+    doLast {
+        delete("build/tmp")
+    }
+}
+
+tasks.register("eightClean", Delete){
+    group = "eightPointsLab"
+
+    delete 'build'
+}
+
+
+import org.xml.sax.SAXParseException
+import org.xml.sax.helpers.DefaultHandler
+import javax.xml.parsers.SAXParserFactory
+
+tasks.register("eightXml")  {
+    group = "eightPointsLab"
+
+    doLast {
+
+        def xmlFiles = fileTree(dir: 'src/main/resources', include: '**/*.xml')
+
+        xmlFiles.each { file ->
+            try {
+                def parser = SAXParserFactory.newInstance().newSAXParser()
+                parser.parse(file, new DefaultHandler())
+                println "File ${file.name} is valid."
+            } catch (SAXParseException e) {
+                println "Validation error in ${file.name}: ${e.message}"
+            }
+        }
+
+        xmlFiles = fileTree(dir: 'src/main/webapp', include: '**/*.xml')
+
+        xmlFiles.each { file ->
+            try {
+                def parser = SAXParserFactory.newInstance().newSAXParser()
+                parser.parse(file, new DefaultHandler())
+                println "File ${file.name} is valid."
+            } catch (SAXParseException e) {
+                println "Validation error in ${file.name}: ${e.message}"
+            }
+        }
+    }
+}
+
+tasks.register('eightScp', Exec) {
+    group = 'eightPointsLab'
+    dependsOn eightBuild
+
+    def war = "${rootDir.path}/build/libs/${project.name}.war"
+    def helios = "${user}@${server}:/home/studs/${user}/${destinationPath}"
+
+    commandLine 'scp', '-P', serverPort, war, helios
+}
+
+import java.nio.file.Files
+import java.nio.charset.StandardCharsets
+
+tasks.register("native2Ascii")  {
+    group = 'eightPointsLab'
+
+    doLast {
+        def sourceDir = file('src/main/resources')
+        def targetDir = file("$buildDir/processed-resources")
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
+
+        def propsFiles = fileTree(dir: sourceDir, include: '**/*.properties')
+        propsFiles.each { File propFile ->
+            def sourcePath = propFile.toPath()
+            def targetPath = targetDir.toPath().resolve(propFile.getName())
+
+            def reader = Files.newBufferedReader(sourcePath, StandardCharsets.ISO_8859_1)
+            def writer = Files.newBufferedWriter(targetPath, StandardCharsets.UTF_8)
+
+            try {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    StringBuilder convertedLine = new StringBuilder();
+                    for (char c : line.toCharArray()) {
+                        if (c > 127) {
+                            convertedLine.append(String.format("\\u%s", Integer.toHexString((int)c).toUpperCase()));
+                        } else {
+                            convertedLine.append(c);
+                        }
+                    }
+
+                    writer.write(convertedLine.toString());
+                    writer.newLine();
+                }
+            } finally {
+                reader.close()
+                writer.close()
+            }
+            println "Converted ${propFile} to Unicode escape format."
+        }
+    }
+}
+
+tasks.register("diffAndCommit")  {
+    group = "eightPointsLab"
+
+    doLast {
+        def projectDir = project.projectDir
+        def configFile = file('commit_config.txt')
+
+        if (!configFile.exists()) {
+            println "Error: commit_config.txt not found."
+            return
+        }
+
+        def filesToCheck = []
+        configFile.eachLine { line ->
+            filesToCheck << line.trim()
+        }
+
+        def output = new ByteArrayOutputStream()
+        exec {
+            commandLine 'git', 'status', '--porcelain'
+            standardOutput = output
+            workingDir = projectDir
+        }
+        def statusOutput = output.toString().trim()
+
+        boolean hasChanges = false
+        for (String line : statusOutput.split("\\r?\\n")) {
+            def fileStatus = line.take(1)
+            def filePath = line.drop(2)
+            if (filesToCheck.contains(filePath)) {
+                continue
+            }
+            if (fileStatus != "M" && fileStatus != "A" && fileStatus != "D") {
+                continue
+            }
+            hasChanges = true
+            break
+        }
+
+        if (hasChanges) {
+            exec {
+                commandLine 'git', 'add', '.'
+                workingDir = projectDir
+            }
+            exec {
+                commandLine 'git', 'commit', '-m', 'Automated commit'
+                workingDir = projectDir
+            }
+            println "Changes committed to the repository."
+        } else {
+            println "No changes detected."
+        }
+    }
+}
