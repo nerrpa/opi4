@@ -1,7 +1,8 @@
-<project name="Lab3" default="build" basedir=".">
+<project name="Lab3" default="build" basedir="." xmlns:jacoco="antlib:org.jacoco.ant" xmlns:ac="antlib:net.sf.antcontrib"
+>
     <property file="build.properties"/>
 
-    <taskdef resource="net/sf/antcontrib/antlib.xml">
+    <taskdef uri="antlib:net.sf.antcontrib" resource="net/sf/antcontrib/antlib.xml">
         <classpath>
             <pathelement location="lib/ant-contrib-1.0b3.jar"/>
         </classpath>
@@ -14,8 +15,6 @@
         <pathelement location="lib/jakarta.persistence-api-3.1.0.jar"/>
         <pathelement location="lib/jsch-0.1.55.jar"/>
         <pathelement location="lib/hamcrest-core-1.3.jar"/>
-        <!--pathelement location="lib/junit5-0.15.1.jar"/-->
-        <!--pathelement location="src/main/java"/-->
         <pathelement location="lib/junit-jupiter-engine-5.10.0.jar"/>
         <pathelement location="lib/junit-jupiter-api-5.10.0.jar"/>
         <pathelement location="lib/apiguardian-api-1.1.2.jar"/>
@@ -37,6 +36,10 @@
         <fileset dir="${main.dir}" includes="*.java"/>
     </path>
 
+    <taskdef uri="antlib:org.jacoco.ant"
+         resource="org/jacoco/ant/antlib.xml"
+         classpath="lib/jacocoant.jar"/>
+
     <!-- Import properties -->
     <property file="build.properties"/>
 
@@ -53,7 +56,7 @@
     <target name="compile" depends="clean">
         <mkdir dir="${classes.dir}"/>
         <mkdir dir="${test.classes.dir}"/>
-        <javac srcdir="${src.dir}" destdir="${classes.dir}" classpathref="classpath" includeantruntime="false" encoding="UTF-8"/>
+        <javac srcdir="${src.dir}" destdir="${classes.dir}" classpathref="classpath" debug="true" includeantruntime="false" encoding="UTF-8"/>
     </target>
 
     <target name="copy-resources">
@@ -106,7 +109,7 @@
     <target name="test" depends="build">
         <mkdir dir="${test.classes.dir}"/>
         <mkdir dir="${junit.report.dir}"/>
-        <javac destdir="${test.classes.dir}" srcdir="${test.dir}" includeantruntime="false" encoding="UTF-8">
+        <javac destdir="${test.classes.dir}" srcdir="${test.dir}" debug="true" includeantruntime="false" encoding="utf-8">
             <classpath refid="classpath.test"/>
         </javac>
         <junit printsummary="on" haltonfailure="true" haltonerror="true">
@@ -168,11 +171,10 @@
 
         <delete dir="tmp/"/>
 
-        <javadoc destdir="${doc.dir}" sourcepath="${main.dir}" encoding="UTF-8" docencoding="UTF-8" charset="UTF-8">
-        <classpath refid="classpath"/>
-        <fileset dir="${main.dir}"/>
-    </javadoc>
-
+        <javadoc destdir="${doc.dir}">
+            <classpath refid="classpath"/>
+            <fileset dir="${main.dir}"/>
+        </javadoc>
 
         <jar destfile="${doc.dir}/javadoc.jar" basedir="${doc.dir}">
             <manifest>
@@ -284,7 +286,7 @@
 
         <exec executable="git">
             <arg value="checkout"/>
-            <arg value="HEAD^2"/>
+            <arg value="HEAD^1"/>
         </exec>
 
         <ant target="build"/>
@@ -332,7 +334,8 @@
     <target name="env" depends="clean">
 
         <mkdir dir="${classes.dir}"/>
-        <javac srcdir="${main.dir}" destdir="${classes.dir}" classpathref="classpath" source="${compile.version}" includeantruntime="false" encoding="UTF-8">
+        <javac srcdir="${main.dir}" destdir="${classes.dir}" classpathref="classpath" source="${compile.version}"
+               includeantruntime="false">
             <compilerarg line="${vm.args}"/>
         </javac>
         <copy todir="${classes.dir}">
@@ -426,5 +429,46 @@
             <arg value="-m 'ant commit'"/>
         </exec>
     </target-->
+
+    <target name="test-coverage" description="Тесты с покрытием и простой текстовый отчет">
+        <mkdir dir="${report.dir}"/>
+
+        <jacoco:coverage destfile="${report.dir}/jacoco.exec">
+            <junit printsummary="true" haltonfailure="false" fork="true">
+                <classpath>
+                    <pathelement path="${build.dir}/WEB-INF/classes"/>
+                    <pathelement path="${build.dir}/test/classes"/>
+                    <pathelement path="${lib.dir}/junit-4.13.2.jar"/>
+                </classpath>
+                <test name="utils.DBManagerTest"/>
+                <test name="model.DotTest"/>
+                <test name="model.DotsBeanTest"/>
+                <test name="views.AreaResultTest"/>
+                <test name="views.ErrorPageTest"/>
+            </junit>
+        </jacoco:coverage>
+
+        <jacoco:report>
+            <executiondata>
+                <file file="${report.dir}/jacoco.exec"/>
+            </executiondata>
+            <structure name="Lab3">
+                <classfiles>
+                    <fileset dir="${build.dir}/WEB-INF/classes"/>
+                </classfiles>
+                <sourcefiles>
+                    <fileset dir="src/main/java"/>
+                </sourcefiles>
+            </structure>
+            <csv destfile="${report.dir}/coverage.csv"/>
+        </jacoco:report>
+
+        <!-- Чтение CSV и получение общего покрытия без JS -->
+        <loadfile property="csv.content" srcFile="${report.dir}/coverage.csv"/>
+        <propertyregex property="total.coverage" input="${csv.content}"
+                    regexp="^Lab3,.*,Total.*,.*,([0-9]+)%,.*$"
+                    select="\1" override="true"/>
+        <echo file="${report.dir}/coverage.txt">Общее покрытие: ${total.coverage}%</echo>
+    </target>
 
 </project>

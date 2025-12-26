@@ -45,12 +45,11 @@ function fixYField(){
 // При нажатии на график выполнить функцию из graph.js
 $(".svg-wrapper svg").click(clickPlotHandler);
 
-// Перерисовка графика по изменению R
-$("input[name=\"newEntryForm:R_field_input\"]").change(function (){
-    deleteAllPointsFromPlot();
-    drawDotsFromTable();
-})
+// Перерисовка графика по изменению R (и точки, и фигуры)
+$("input[name=\"newEntryForm:R_field_input\"]").on("change input", function (){
+    redrawR();
+});
 
 // Выполняемые функции при загрузке
 fixYField();
-drawDotsFromTable();
+redrawR();

@@ -1,7 +1,12 @@
 package model;
 
 import java.io.Serializable;
-import jakarta.persistence.*;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 
 @Entity
 public class Dot implements Serializable {
@@ -11,19 +16,19 @@ public class Dot implements Serializable {
     private Integer id;
 
     @Column(nullable = false)
-    private Double x;
+    private Double x = 0.0;
 
     @Column(nullable = false)
-    private Double y;
+    private Double y = 0.0;
 
     @Column(nullable = false)
     private Integer r = 1;
 
     @Column(nullable = false)
-    private boolean result;
+    private boolean result = false;
 
     @Column(nullable = false)
-    private String currentTime;
+    private String currentTime = "";
 
     public Dot() {}
 
@@ -47,5 +52,10 @@ public class Dot implements Serializable {
 
     public String getStringResult() {
         return result ? "Попал!" : "Мимо!";
+    }
+
+    @Override
+    public String toString() {
+        return "Dot{x=" + x + ", y=" + y + ", r=" + r + "}";
     }
 }
